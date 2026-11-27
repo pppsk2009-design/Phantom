@@ -1,0 +1,9 @@
+{
+  "name": "pwup-vercel-license-manager",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Standalone license manager API for a legitimate application",
+  "dependencies": {
+    "@upstash/redis": "^1.35.3"
+  }
+}
