@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>PHANTOM | License Manager</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#0b1020;color:#eef2ff;font-family:Arial,sans-serif}
+    main{max-width:900px;margin:32px auto;padding:18px}.card{background:#151d33;border:1px solid #293653;border-radius:16px;padding:20px;margin:16px 0}
+    h1{margin:0 0 8px;color:#9db8ff}p{color:#b9c4dc;line-height:1.7}
+    label{display:block;margin:12px 0 6px;color:#cbd5e1}input{width:100%;padding:12px;border-radius:9px;border:1px solid #405070;background:#0b1224;color:white}
+    button{padding:12px 16px;border:0;border-radius:9px;background:#496fe5;color:white;font-weight:bold;margin:10px 5px 0 0}
+    button.secondary{background:#34415d}button.danger{background:#a83d55}
+    pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0a1020;padding:14px;border-radius:9px;direction:ltr;text-align:left}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:600px){.row{grid-template-columns:1fr}}
+    .muted{font-size:13px;color:#91a0bd}.status{margin-top:12px;color:#a7f3d0}
+  </style>
+</head>
+<body>
+<main>
+  <h1>PHANTOM — License Manager</h1>
+  <p>لوحة مستقلة لإدارة تراخيص تطبيق عادي. لا تتصل بملفات اللعبة أو اعتراض الحزم أو تعديلها.</p>
+  <section class="card">
+    <h2>دخول الإدارة</h2>
+    <label for="token">ADMIN_TOKEN</label>
+    <input id="token" type="password" autocomplete="off" placeholder="أدخل رمز الإدارة الذي أضفته في Environment Variables">
+    <button id="save">حفظ للجلسة الحالية</button>
+    <button id="logout" class="secondary">مسح الرمز</button>
+    <div id="status" class="status"></div>
+    <p class="muted">لا تضع رمز الإدارة داخل ملفات GitHub. يتم الاحتفاظ به في جلسة المتصفح الحالية فقط.</p>
+  </section>
+  <section class="card">
+    <h2>إنشاء أكواد</h2>
+    <div class="row">
+      <div><label for="hours">مدة الصلاحية بالساعات</label><input id="hours" type="number" min="1" max="8760" value="3"></div>
+      <div><label for="count">عدد الأكواد</label><input id="count" type="number" min="1" max="50" value="1"></div>
+    </div>
+    <label for="note">ملاحظة اختيارية</label><input id="note" maxlength="100" placeholder="مثال: عميل تجريبي">
+    <button id="generate">إنشاء الأكواد</button>
+    <pre id="created">الأكواد الجديدة ستظهر هنا.</pre>
+  </section>
+  <section class="card">
+    <h2>الأكواد المسجلة</h2>
+    <button id="refresh" class="secondary">تحديث القائمة</button>
+    <pre id="list">اضغط تحديث القائمة.</pre>
+  </section>
+</main>
+<script>
+const tokenInput=document.getElementById('token'), statusEl=document.getElementById('status');
+tokenInput.value=sessionStorage.getItem('phantom_admin_token')||'';
+function auth(){const t=tokenInput.value.trim();if(!t)throw new Error('أدخل رمز الإدارة أولاً.');return {'Authorization':'Bearer '+t,'Content-Type':'application/json'};}
+async function api(url,options={}){const r=await fetch(url,{...options,headers:{...auth(),...(options.headers||{})}});let d={};try{d=await r.json()}catch{}if(!r.ok)throw new Error(d.error||('HTTP '+r.status));return d;}
+document.getElementById('save').onclick=()=>{if(!tokenInput.value.trim()){statusEl.textContent='اكتب الرمز أولاً.';return;}sessionStorage.setItem('phantom_admin_token',tokenInput.value.trim());statusEl.textContent='تم حفظ الرمز لهذه الجلسة.';};
+document.getElementById('logout').onclick=()=>{sessionStorage.removeItem('phantom_admin_token');tokenInput.value='';statusEl.textContent='تم مسح الرمز من الجلسة.';};
+document.getElementById('generate').onclick=async()=>{const out=document.getElementById('created');out.textContent='جارٍ الإنشاء...';try{const d=await api('/api/admin/keys',{method:'POST',body:JSON.stringify({hours:Number(document.getElementById('hours').value),count:Number(document.getElementById('count').value),note:document.getElementById('note').value})});out.textContent=JSON.stringify(d,null,2);statusEl.textContent='تم إنشاء الأكواد.';}catch(e){out.textContent=e.message;statusEl.textContent='';}};
+document.getElementById('refresh').onclick=async()=>{const out=document.getElementById('list');out.textContent='جارٍ التحميل...';try{const d=await api('/api/admin/keys');out.textContent=JSON.stringify(d,null,2);}catch(e){out.textContent=e.message;}};
+</script>
+</body>
+</html>

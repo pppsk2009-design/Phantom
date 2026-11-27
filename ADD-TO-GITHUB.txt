@@ -1,0 +1,23 @@
+PHANTOM — الملفات الناقصة
+
+1) فك ضغط الملف.
+2) ارفع index.html إلى جذر مستودع Phantom.
+3) ارفع مجلد api بالكامل كما هو، بحيث تكون المسارات:
+   api/health.js
+   api/_lib.js
+   api/admin/keys.js
+   api/validate.js
+4) لا تستبدل package.json أو vercel.json الموجودين.
+5) في Vercel > Project > Settings > Environment Variables أضف:
+   ADMIN_TOKEN = قيمة عشوائية قوية لا تقل عن 24 حرفًا
+   UPSTASH_REDIS_REST_URL = REST URL من قاعدة Upstash Redis
+   UPSTASH_REDIS_REST_TOKEN = REST token من قاعدة Upstash Redis
+6) أعد Deploy بعد إضافة المتغيرات.
+7) افتح /api/health ويجب أن ترى ok:true.
+8) افتح الصفحة الرئيسية وسجّل الدخول برمز ADMIN_TOKEN، ثم أنشئ الأكواد.
+
+مهم:
+- لا ترسل ADMIN_TOKEN أو UPSTASH_REDIS_REST_TOKEN لأي شخص ولا تضعهما في GitHub.
+- هذا المشروع نظام تراخيص مستقل لتطبيق مشروع عادي فقط، وليس متصلاً بملفات اللعبة.
+- الأكواد تنتهي تلقائيًا بعد المدة المحددة.
+- يحتاج Vercel إلى Upstash Redis؛ رفع الملفات وحده لا يكفي.
