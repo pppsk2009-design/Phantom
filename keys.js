@@ -1,38 +1,57 @@
-const { PREFIX, json, requireAdmin, redis, makeKey } = require("../_lib");
+const { send, requireAdmin, redis, makeKey } = require("../_lib");
 
 module.exports = async function handler(req, res) {
-  if (!["GET", "POST"].includes(req.method)) return json(res, 405, { error: "Method not allowed" });
+  if (!["GET", "POST"].includes(req.method)) {
+    res.setHeader("Allow", "GET, POST");
+    return send(res, 405, { error: "Method not allowed" });
+  }
+
   if (!requireAdmin(req, res)) return;
+
   try {
     if (req.method === "POST") {
       const hours = Number(req.body && req.body.hours);
       const count = Number(req.body && req.body.count);
       const note = String((req.body && req.body.note) || "").slice(0, 100);
-      if (!Number.isInteger(hours) || hours < 1 || hours > 8760) return json(res, 400, { error: "hours must be an integer from 1 to 8760" });
-      if (!Number.isInteger(count) || count < 1 || count > 50) return json(res, 400, { error: "count must be an integer from 1 to 50" });
-      const createdAt = Date.now();
-      const expiresAt = createdAt + hours * 60 * 60 * 1000;
-      const keys = [];
+
+      if (!Number.isInteger(hours) || hours < 1 || hours > 8760) {
+        return send(res, 400, { error: "hours must be an integer from 1 to 8760" });
+      }
+      if (!Number.isInteger(count) || count < 1 || count > 50) {
+        return send(res, 400, { error: "count must be an integer from 1 to 50" });
+      }
+
+      const created = [];
+      const ttl = hours * 60 * 60;
+
       for (let i = 0; i < count; i++) {
         const key = makeKey();
-        const record = { key, hours, note, createdAt, expiresAt, active: true };
-        await redis(["SET", PREFIX + key, JSON.stringify(record), "EX", String(hours * 3600)]);
-        await redis(["SADD", PREFIX + "index", key]);
-        keys.push(record);
+        const record = {
+          key,
+          note,
+          createdAt: new Date().toISOString(),
+          expiresAt: new Date(Date.now() + ttl * 1000).toISOString(),
+          active: true
+        };
+
+        await redis(["SET", "phantom:license:" + key, JSON.stringify(record), "EX", String(ttl)]);
+        await redis(["SADD", "phantom:licenses", key]);
+        created.push(record);
       }
-      return json(res, 201, { success: true, keys });
+
+      return send(res, 201, { success: true, count: created.length, licenses: created });
     }
 
-    const members = await redis(["SMEMBERS", PREFIX + "index"]) || [];
-    const records = [];
-    for (const key of members.slice(0, 500)) {
-      const raw = await redis(["GET", PREFIX + key]);
-      if (!raw) continue;
-      try { records.push(JSON.parse(raw)); } catch {}
+    const keys = await redis(["SMEMBERS", "phantom:licenses"]);
+    const licenses = [];
+    for (const key of (keys || []).slice(0, 500)) {
+      const value = await redis(["GET", "phantom:license:" + key]);
+      if (value) {
+        try { licenses.push(JSON.parse(value)); } catch (_) {}
+      }
     }
-    records.sort((a, b) => b.createdAt - a.createdAt);
-    return json(res, 200, { success: true, count: records.length, keys: records });
+    return send(res, 200, { success: true, count: licenses.length, licenses });
   } catch (error) {
-    return json(res, 500, { error: error.message || "Internal server error" });
+    return send(res, 500, { error: "License service error. Check Redis environment settings." });
   }
 };
