@@ -15,7 +15,7 @@ Standalone time-limited license manager for a legitimate application. It creates
 
 ## API
 - `GET /api/health`
-- `POST /api/admin/keys` with `Authorization: Bearer ADMIN_TOKEN` and JSON `{ "hours": 3, "count": 1, "note": "optional" }`
+- `POST /api/admin/keys` with `Authorization: Bearer ADMIN_TOKEN` and JSON `{ "hours": 30, "count": 2, "note": "optional" }`
 - `GET /api/admin/keys` with the same Authorization header
 - `POST /api/validate` with JSON `{ "key": "PWUP-AB12-CD34-EF56" }`
 
