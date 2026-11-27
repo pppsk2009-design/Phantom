@@ -1,22 +1,45 @@
-# PWUP License Manager (Vercel)
+# PWUP Standalone License Server
 
-Standalone time-limited license manager for a legitimate application. It creates keys like `PWUP-AB12-CD34-EF56`, stores them in Upstash Redis, and validates expiry on the server.
+A small standalone license API for a legitimate application. It is intentionally separate from game modification, packet interception, or cheat functionality.
 
-## Deploy from GitHub to Vercel
-1. Upload all files and folders in this project to the root of a new GitHub repository.
-2. In Vercel choose **Add New → Project**, import that GitHub repository, and deploy.
-3. Create an Upstash Redis database (via Vercel Marketplace or Upstash console) and copy its REST URL and REST token.
-4. In Vercel Project → Settings → Environment Variables add:
-   - `UPSTASH_REDIS_REST_URL`
-   - `UPSTASH_REDIS_REST_TOKEN`
-   - `ADMIN_TOKEN` (a random secret at least 24 characters; do not share it)
-5. Redeploy after adding the variables.
-6. Open the deployed site. Enter `ADMIN_TOKEN`, choose hours and count, then create a key.
+## Run locally
 
-## API
-- `GET /api/health`
-- `POST /api/admin/keys` with `Authorization: Bearer ADMIN_TOKEN` and JSON `{ "hours": 30, "count": 2, "note": "optional" }`
-- `GET /api/admin/keys` with the same Authorization header
-- `POST /api/validate` with JSON `{ "key": "PWUP-AB12-CD34-EF56" }`
+1. Install Node.js 18 or newer.
+2. Set a strong admin token (at least 24 characters):
+   - Linux/macOS: `export ADMIN_TOKEN="replace-with-a-long-random-secret"`
+   - Windows PowerShell: `$env:ADMIN_TOKEN="replace-with-a-long-random-secret"`
+3. Run `npm start`.
 
-Keys expire based on server time. The admin token must only be used by the administrator. This project is a standalone licensing service and does not integrate with game modification, packet interception, or cheating features.
+## Create a 3-hour key
+
+Send an authenticated request to `POST /admin/keys`:
+
+```bash
+curl -X POST http://localhost:3000/admin/keys \
+  -H "Authorization: Bearer YOUR_ADMIN_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"hours":3,"count":1,"note":"test license"}'
+```
+
+The API returns a key like `PWUP-A1B2-C3D4-E5F6`. The three-hour period starts when the key is created.
+
+## Validate a key
+
+`POST /api/validate` with JSON body:
+
+```json
+{"key":"PWUP-A1B2-C3D4-E5F6"}
+```
+
+The response contains `valid: true` only while the key exists, is active, and has not expired.
+
+## List keys
+
+`GET /admin/keys` with the same Bearer token.
+
+## Important deployment notes
+
+- Set `ADMIN_TOKEN` in your hosting provider's environment-variable settings. Never put it in browser JavaScript or a public repository.
+- Use HTTPS in production.
+- This demo stores data in `licenses.json`; deploy only on a host with persistent disk. For ephemeral/serverless hosts, replace the JSON store with a managed database.
+- This API is not connected to the previously supplied game source. It is for a separate legitimate application only.

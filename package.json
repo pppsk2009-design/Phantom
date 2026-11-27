@@ -1,9 +1,9 @@
 {
-  "name": "pwup-vercel-license-manager",
+  "name": "pwup-standalone-license-server",
   "version": "1.0.0",
   "private": true,
-  "description": "Standalone license manager API for a legitimate application",
-  "dependencies": {
-    "@upstash/redis": "^1.35.3"
-  }
+  "description": "Standalone time-limited license API for a legitimate application",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
 }
